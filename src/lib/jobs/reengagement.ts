@@ -4,6 +4,7 @@ import { getSettings } from "@/lib/settings";
 import type { MessageTarget } from "@/lib/jobs/confirmations";
 import { hasWhatsapp, NO_PHONE } from "@/lib/domain/constants";
 import { sendAndLog } from "@/lib/domain/messaging";
+import { inactiveSince, sumidoWhere } from "@/lib/domain/inactive";
 
 /** Clientes sem atendimento há mais de N dias e fora do intervalo entre lembretes. */
 export async function listReengagementTargets(): Promise<MessageTarget[]> {
@@ -13,25 +14,9 @@ export async function listReengagementTargets(): Promise<MessageTarget[]> {
   const inactivityDays = settings.reengagementInactivityDays;
   const cooldownDays = settings.reengagementCooldownDays;
 
-  const inactivitySince = new Date();
-  inactivitySince.setDate(inactivitySince.getDate() - inactivityDays);
-
   // Clientes cujo último atendimento foi há mais de `inactivityDays`
   const clients = await prisma.client.findMany({
-    where: {
-      phone: { not: NO_PHONE },
-      AND: [
-        {
-          appointments: {
-            none: {
-              startTime: { gte: inactivitySince },
-              status: { in: ["SCHEDULED", "CONFIRMED", "DONE"] },
-            },
-          },
-        },
-        { appointments: { some: {} } },
-      ],
-    },
+    where: { phone: { not: NO_PHONE }, ...sumidoWhere(inactiveSince(inactivityDays)) },
     include: {
       whatsappLogs: {
         where: { type: "REENGAGEMENT" },
