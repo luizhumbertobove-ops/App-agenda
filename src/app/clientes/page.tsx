@@ -10,6 +10,9 @@ import { EmptyState } from "@/components/empty-state";
 import { pageShell } from "@/components/page-shell";
 import { mergePlans } from "@/lib/plan-access";
 import { hasWhatsapp, OPEN_PAYMENT_STATUSES } from "@/lib/domain/constants";
+import { getSettings } from "@/lib/settings";
+import { ClientFilterTabs } from "@/components/client-filter-tabs";
+import { inactiveSince, listSumidos, sumidoWhere, VISIT_STATUSES } from "@/lib/domain/inactive";
 
 const PAGE_SIZE = 60;
 
@@ -33,13 +36,18 @@ function letraDoGrupo(nome: string): string {
   return /^\p{L}$/u.test(base) ? base : "#";
 }
 
-export default async function ClientesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; page?: string }>;
-}) {
-  const { q, page } = await searchParams;
+function ddmm(date: Date): string {
+  return formatDateBR(date).slice(0, 5);
+}
 
+function sumidosHref(q: string | undefined, page: number): string {
+  const params = new URLSearchParams({ filtro: "sumidos" });
+  if (q) params.set("q", q);
+  if (page > 1) params.set("page", String(page));
+  return `/clientes?${params.toString()}`;
+}
+
+async function carregarTodos(q: string | undefined, page: string | undefined) {
   const where = q
     ? {
         OR: [
@@ -70,6 +78,40 @@ export default async function ClientesPage({
     ...(q ? {} : { skip: (paginaAtual - 1) * PAGE_SIZE, take: PAGE_SIZE }),
   });
 
+  return { clients, total, totalPaginas, paginaAtual };
+}
+
+export default async function ClientesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; page?: string; filtro?: string }>;
+}) {
+  const { q, page, filtro } = await searchParams;
+  const modoSumidos = filtro === "sumidos";
+  const settings = await getSettings();
+  const since = inactiveSince(settings.reengagementInactivityDays);
+
+  // Mesmo universo de listSumidos: sumido com ao menos uma visita que conta.
+  const sumidosCount = await prisma.client.count({
+    where: {
+      AND: [sumidoWhere(since), { appointments: { some: { status: { in: [...VISIT_STATUSES] } } } }],
+    },
+  });
+
+  const sumidos = modoSumidos
+    ? await listSumidos({
+        inactivityDays: settings.reengagementInactivityDays,
+        q,
+        page: Number.parseInt(page ?? "1", 10) || 1,
+        pageSize: PAGE_SIZE,
+      })
+    : null;
+  const todos = modoSumidos ? null : await carregarTodos(q, page);
+  const clients = todos?.clients ?? [];
+  const total = sumidos?.total ?? todos?.total ?? 0;
+  const totalPaginas = todos?.totalPaginas ?? 1;
+  const paginaAtual = todos?.paginaAtual ?? 1;
+
   // Agrupa por letra inicial, mantendo a ordem por nome; "#" fica no fim.
   const grupos = new Map<string, typeof clients>();
   for (const client of clients) {
@@ -84,9 +126,29 @@ export default async function ClientesPage({
     return a.localeCompare(b, "pt-BR");
   });
 
-  const eyebrow = q
-    ? `${total} resultado${total !== 1 ? "s" : ""} para "${q}"`
-    : `${total} cadastrado${total !== 1 ? "s" : ""}`;
+  const dias = settings.reengagementInactivityDays;
+  const faixas = sumidos
+    ? dias >= 30
+      ? [{ titulo: `Há mais de ${dias} dias · ${sumidos.total}`, rows: sumidos.rows }]
+      : [
+          {
+            titulo: `Há mais de 30 dias · ${sumidos.counts.over30}`,
+            rows: sumidos.rows.filter((r) => r.daysAway > 30),
+          },
+          {
+            titulo: `De ${dias} a 30 dias · ${sumidos.counts.recent}`,
+            rows: sumidos.rows.filter((r) => r.daysAway <= 30),
+          },
+        ].filter((f) => f.rows.length > 0)
+    : [];
+
+  const eyebrow = modoSumidos
+    ? q
+      ? `${total} sumido${total !== 1 ? "s" : ""} para "${q}"`
+      : `${total} sumido${total !== 1 ? "s" : ""}`
+    : q
+      ? `${total} resultado${total !== 1 ? "s" : ""} para "${q}"`
+      : `${total} cadastrado${total !== 1 ? "s" : ""}`;
 
   return (
     <div className={pageShell()}>
@@ -120,7 +182,95 @@ export default async function ClientesPage({
         </Suspense>
       </div>
 
-      {clients.length === 0 ? (
+      <div className="mb-4">
+        <ClientFilterTabs filtro={modoSumidos ? "sumidos" : "todos"} sumidosCount={sumidosCount} q={q} />
+      </div>
+
+      {sumidos ? (
+        <>
+          {!settings.reengagementEnabled && (
+            <p className="mb-4 text-sm text-gray-500">A saudade automática está desligada em Mensagens.</p>
+          )}
+          {sumidos.rows.length === 0 ? (
+            <EmptyState
+              icon={<Users size={40} className="mx-auto mb-3 text-gray-300" aria-hidden />}
+              title={q ? `Nenhum cliente encontrado para "${q}".` : "Ninguém sumido."}
+              subtitle={q ? "Tente outro nome ou telefone." : `Todo mundo veio nos últimos ${dias} dias.`}
+            />
+          ) : (
+            <div className="space-y-4">
+              {faixas.map((faixa) => (
+                <section key={faixa.titulo} aria-label={faixa.titulo}>
+                  <h2 className="sticky top-0 z-10 bg-gray-50 px-1 py-1.5 text-xs font-semibold text-gray-500">
+                    {faixa.titulo}
+                  </h2>
+                  <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white @4xl:block @4xl:columns-2 @4xl:gap-3 @4xl:divide-y-0 @4xl:*:mb-3 @4xl:*:break-inside-avoid @4xl:overflow-visible @4xl:border-0 @4xl:bg-transparent">
+                    {faixa.rows.map((row) => (
+                      <li key={row.id}>
+                        <Link
+                          href={`/clientes/${row.id}`}
+                          className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-gray-50 @4xl:rounded-xl @4xl:border @4xl:border-gray-200 @4xl:bg-white @4xl:hover:border-violet-300"
+                        >
+                          <span
+                            aria-hidden
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-semibold text-violet-700"
+                          >
+                            {iniciais(row.name)}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-gray-900">{row.name}</span>
+                            <span className="block truncate text-xs text-gray-500">
+                              última visita {ddmm(row.lastVisit)} · há {row.daysAway} dias
+                            </span>
+                            <span className="block truncate text-xs text-gray-500">
+                              {!row.hasWhatsapp
+                                ? "sem WhatsApp"
+                                : row.reengagementSentAt
+                                  ? `saudade enviada em ${ddmm(row.reengagementSentAt)}`
+                                  : "saudade ainda não enviada"}
+                            </span>
+                          </span>
+                          <ChevronRight size={16} className="shrink-0 text-gray-300" aria-hidden />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+
+              {sumidos.totalPages > 1 && (
+                <nav aria-label="Paginação" className="flex items-center justify-between gap-3 pt-2 text-sm">
+                  {sumidos.page > 1 ? (
+                    <Link
+                      href={sumidosHref(q, sumidos.page - 1)}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-gray-200 bg-white px-4 font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                    >
+                      <ChevronLeft size={16} aria-hidden />
+                      Anteriores
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="text-gray-500">
+                    Página {sumidos.page} de {sumidos.totalPages}
+                  </span>
+                  {sumidos.page < sumidos.totalPages ? (
+                    <Link
+                      href={sumidosHref(q, sumidos.page + 1)}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-gray-200 bg-white px-4 font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                    >
+                      Mais clientes
+                      <ChevronRight size={16} aria-hidden />
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                </nav>
+              )}
+            </div>
+          )}
+        </>
+      ) : clients.length === 0 ? (
         <EmptyState
           icon={<Users size={40} className="mx-auto mb-3 text-gray-300" aria-hidden />}
           title={q ? `Nenhum cliente encontrado para "${q}".` : "Nenhum cliente cadastrado ainda."}
