@@ -150,8 +150,8 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
 
       {/* Três números */}
       <section aria-label="Resumo do cliente" className="mt-6 grid grid-cols-3 gap-2 md:gap-3">
-        <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-3 text-center md:p-4">
-          <p className="truncate font-display text-lg leading-tight text-gray-900 tabular-nums sm:text-2xl">
+        <div className="min-w-0 rounded-xl border border-gray-200 bg-white px-1.5 py-3 text-center sm:px-3 md:p-4">
+          <p className="truncate font-display text-[13px] leading-[22px] text-gray-900 tabular-nums sm:text-2xl sm:leading-tight">
             {formatCurrencyBR(lifetimeValue)}
           </p>
           <p className="mt-1 text-xs leading-tight text-gray-500">Total gasto</p>

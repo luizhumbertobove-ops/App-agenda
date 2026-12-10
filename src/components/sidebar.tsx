@@ -112,10 +112,10 @@ export function Sidebar() {
           No tablet (md até lg) vira uma faixa só de ícones, para sobrar espaço ao conteúdo. */}
       <aside className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col border-r border-gray-200 bg-white py-6 md:flex lg:w-60">
         <div className="mb-8 hidden px-6 lg:block">
-          <p className="font-display text-[26px] leading-none text-gray-900">Humberto Bove</p>
+          <p className="font-display text-[23px] leading-none text-gray-900">Humberto Bove</p>
           <div className="mt-2 flex items-center gap-2">
             <span className="h-px w-8 bg-amber-500" />
-            <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-gray-500">Massoterapeuta</span>
+            <span className="font-display text-[10px] font-medium uppercase tracking-[0.24em] text-gray-500">Massoterapeuta</span>
           </div>
         </div>
 

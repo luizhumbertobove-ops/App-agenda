@@ -110,7 +110,7 @@ export default async function InicioPage() {
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-amber-700 capitalize">
             {formatLongDateBR()}
           </p>
-          <h1 className="font-display text-3xl text-gray-900">{greeting}, Beto.</h1>
+          <h1 className="font-display text-3xl leading-tight text-gray-900">{greeting}, Beto.</h1>
         </div>
         <div className="flex items-center gap-2">
           <SyncButton />
@@ -156,7 +156,7 @@ export default async function InicioPage() {
                   Próximo atendimento · {formatTimeBR(nextAppointment.startTime)}
                 </p>
                 <div>
-                  <h2 className="font-display text-3xl leading-tight">
+                  <h2 className="font-display text-3xl leading-tight break-words">
                     {nextAppointment.client?.name ?? nextAppointment.title}
                   </h2>
                   <p className="mt-1 text-gray-100/90">
@@ -218,7 +218,7 @@ export default async function InicioPage() {
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-4">
               <p className="text-sm text-gray-500">A receber</p>
-              <p className="mt-1 font-display text-2xl text-amber-700">{formatCurrencyBR(pendingTotal)}</p>
+              <p className="mt-1 font-display text-xl text-amber-700 sm:text-2xl">{formatCurrencyBR(pendingTotal)}</p>
               <p className="text-xs text-gray-500">{pendingCount} {pendingCount === 1 ? "pendente" : "pendentes"}</p>
             </div>
           </div>

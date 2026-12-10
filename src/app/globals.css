@@ -104,7 +104,7 @@
 
 @theme inline {
   --font-sans: var(--font-dm-sans), "Helvetica Neue", Arial, sans-serif;
-  --font-serif: var(--font-spectral), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-montserrat), "Helvetica Neue", Arial, sans-serif;
 }
 
 :root {
@@ -117,12 +117,14 @@ body {
   color: var(--foreground);
 }
 
-/* Títulos de tela: Spectral itálico, como a assinatura. */
-.font-display {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.015em;
+/* Títulos de tela: Montserrat Light, como o cartão. */
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+    font-style: normal;
+    font-weight: 300;
+    letter-spacing: 0;
+  }
 }
 
 ::selection {

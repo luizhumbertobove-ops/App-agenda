@@ -153,14 +153,14 @@ export default async function FinanceiroPage({
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-gray-200 bg-white p-4">
               <p className="text-xs text-gray-500">A receber</p>
-              <p className="mt-1 font-display text-xl tabular-nums text-amber-700 md:text-2xl">
+              <p className="mt-1 font-display text-lg tabular-nums text-amber-700 sm:text-xl md:text-2xl">
                 {formatCurrencyBR(totalPending)}
               </p>
               <p className="mt-1 text-xs text-gray-500">{pendingCount} pendentes</p>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-4">
               <p className="text-xs text-gray-500">Previsto</p>
-              <p className="mt-1 font-display text-xl tabular-nums text-gray-900 md:text-2xl">
+              <p className="mt-1 font-display text-lg tabular-nums text-gray-900 sm:text-xl md:text-2xl">
                 {formatCurrencyBR(totalForecast)}
               </p>
               <p className="mt-1 text-xs text-gray-500">recebido + a receber</p>
