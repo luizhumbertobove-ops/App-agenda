@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { listarInscricoes, removerInscricao } from "@/lib/domain/push-subscriptions";
 
 /** O public/sw.js lê exatamente estes campos. */

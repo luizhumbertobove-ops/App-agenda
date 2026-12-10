@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { enviarParaTodos, vapidConfigurado } from "./push";
 import { listarInscricoes, salvarInscricao } from "@/lib/domain/push-subscriptions";
 import { resetDb } from "@/test/db";
 
 vi.mock("web-push", () => ({
-  default: { setVapidDetails: vi.fn(), sendNotification: vi.fn() },
+  setVapidDetails: vi.fn(),
+  sendNotification: vi.fn(),
 }));
 
 const send = vi.mocked(webpush.sendNotification);
