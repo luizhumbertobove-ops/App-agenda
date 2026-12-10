@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   "/api/payments/webhook",
   "/api/cron/confirmations",
   "/api/cron/reengagement",
+  "/api/cron/pendencias",
   "/api/calendar/sync",
   "/api/avaliacoes/importar",
 ];

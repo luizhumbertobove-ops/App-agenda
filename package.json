@@ -7,11 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint src",
-    "test": "node --test --experimental-strip-types src/lib/*.test.ts",
+    "test": "vitest run",
     "postinstall": "prisma generate",
     "typecheck": "tsc --noEmit",
-    "test:db": "node scripts/test-db.mjs",
-    "test": "vitest run"
+    "test:db": "node scripts/test-db.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
@@ -26,6 +25,7 @@
     "prisma": "^7.8.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "web-push": "^4.0.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -33,6 +33,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "dotenv": "^18.0.8",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
