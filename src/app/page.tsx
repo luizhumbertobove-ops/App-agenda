@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import { Bell, MessageCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SyncButton } from "@/components/sync-button";
 import { PaymentButton } from "@/components/payment-button";
@@ -112,7 +112,17 @@ export default async function InicioPage() {
           </p>
           <h1 className="font-display text-3xl text-gray-900">{greeting}, Beto.</h1>
         </div>
-        <SyncButton />
+        <div className="flex items-center gap-2">
+          <SyncButton />
+          <Link
+            href="/pendencias"
+            aria-label="Pendências"
+            title="Pendências"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 transition-colors hover:bg-gray-100"
+          >
+            <Bell size={18} strokeWidth={1.75} />
+          </Link>
+        </div>
       </header>
 
       {/* Some quando o WhatsApp está conectado. */}

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  Bell,
   Users,
   CalendarDays,
   DollarSign,
@@ -20,6 +21,7 @@ import {
 
 const links = [
   { href: "/", label: "Início", icon: LayoutDashboard },
+  { href: "/pendencias", label: "Pendências", icon: Bell },
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/financeiro", label: "Financeiro", icon: DollarSign },
@@ -30,8 +32,10 @@ const links = [
 ];
 
 /** No celular, a barra de baixo mostra só as quatro telas do dia a dia; o resto fica em "Mais". */
-const mobileMain = links.slice(0, 4);
-const mobileMore = links.slice(4);
+const MOBILE_MAIN_HREFS = ["/", "/agenda", "/clientes", "/financeiro"];
+const mobileMain = MOBILE_MAIN_HREFS.flatMap((href) => links.filter((l) => l.href === href));
+/** Pendências fica fora de "Mais": no celular o caminho é o sino da Início. */
+const mobileMore = links.filter((l) => !MOBILE_MAIN_HREFS.includes(l.href) && l.href !== "/pendencias");
 
 /** Item da barra lateral: pílula com rótulo no computador, círculo de 44px só com o ícone no tablet. */
 const railItem =
@@ -41,9 +45,51 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
+/** Bolinha com o número de pendências. Quem anuncia ao leitor de tela é o aria-label do link. */
+function CountBadge({ count, className }: { count: number; className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-semibold leading-none text-white ${className}`}
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
+
+/** Número de pendências da agenda, buscado de novo a cada troca de tela. Falha vira 0. */
+function usePendenciasCount(pathname: string) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    if (pathname === "/login" || pathname.startsWith("/vitrine")) return;
+    let ignore = false;
+    async function load() {
+      let next = 0;
+      try {
+        const res = await fetch("/api/pendencias/contagem", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (typeof data?.count === "number") next = data.count;
+        }
+      } catch {
+        // Sem rede ou resposta inválida: some a bolinha.
+      }
+      if (!ignore) setCount(next);
+    }
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, [pathname]);
+
+  return count;
+}
+
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const count = usePendenciasCount(pathname);
   const [moreOpen, setMoreOpen] = useState(false);
   // Destaque imediato no toque: vale até a tela trocar (aí o pathname assume).
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
@@ -76,13 +122,15 @@ export function Sidebar() {
         <nav className="flex flex-1 flex-col gap-1 px-3 max-lg:items-center">
           {links.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
+            const showCount = href === "/pendencias" && count > 0;
             return (
               <Link
                 key={href}
                 href={href}
                 title={label}
+                aria-label={showCount ? `${count} pendências` : undefined}
                 aria-current={active ? "page" : undefined}
-                className={`${railItem} transition-colors ${
+                className={`${railItem} relative transition-colors ${
                   active
                     ? "bg-violet-600 font-medium text-white"
                     : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
@@ -90,6 +138,7 @@ export function Sidebar() {
               >
                 <Icon size={18} strokeWidth={1.75} className="shrink-0" />
                 <span className="max-lg:sr-only">{label}</span>
+                {showCount && <CountBadge count={count} className="max-lg:absolute max-lg:-right-1 max-lg:-top-1 lg:ml-auto" />}
               </Link>
             );
           })}
@@ -119,10 +168,12 @@ export function Sidebar() {
       >
         {mobileMain.map(({ href, label, icon: Icon }) => {
           const active = pendingHref ? pendingHref === href : isActive(pathname, href);
+          const showCount = href === "/" && count > 0;
           return (
             <Link
               key={href}
               href={href}
+              aria-label={showCount ? `${count} pendências` : undefined}
               onClick={() => {
                 setMoreOpen(false);
                 if (!isActive(pathname, href)) setTapped({ href, from: pathname });
@@ -131,8 +182,9 @@ export function Sidebar() {
                 active ? "font-semibold text-violet-700" : "text-gray-500"
               }`}
             >
-              <span className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-violet-100" : ""}`}>
+              <span className={`relative flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-violet-100" : ""}`}>
                 <Icon size={22} strokeWidth={1.75} />
+                {showCount && <CountBadge count={count} className="absolute -top-1 right-1" />}
               </span>
               {label}
             </Link>
