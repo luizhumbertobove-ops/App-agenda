@@ -31,8 +31,8 @@ function MaisScreen({ go }) {
         </ListCard>
       </Section>
       <div style={{ padding: "0 var(--space-20)", textAlign: "center", display: "flex", flexDirection: "column", gap: 6, alignItems: "center" }}>
-        <span style={{ fontFamily: "var(--font-serif-display)", fontStyle: "italic", fontWeight: 300, fontSize: 28 }}>Humberto Bove</span>
-        <span style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ width: 40, height: 1, background: "var(--gold-500)" }} /><span className="ds-eyebrow">Massoterapia</span></span>
+        <span style={{ fontFamily: "var(--font-serif-display)", fontWeight: 300, fontSize: 28 }}>Humberto Bove</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 10 }}><span style={{ width: 40, height: 1, background: "var(--gold-500)" }} /><span className="ds-eyebrow" style={{ fontFamily: "var(--font-serif-display)", fontWeight: 500, letterSpacing: "0.24em" }}>Massoterapia</span></span>
       </div>
     </div>
   );

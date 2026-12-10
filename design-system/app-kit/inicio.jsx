@@ -20,7 +20,7 @@ function InicioScreen({ appointments, payments, goal, go, openClient, sendPix, s
               </svg>
               <span style={{ font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--gold-200)" }}>Próximo atendimento · {next.time}</span>
               <div>
-                <div style={{ fontFamily: "var(--font-serif-display)", fontStyle: "italic", fontSize: 30, lineHeight: 1.1 }}>{clientById(next.client).name}</div>
+                <div style={{ fontFamily: "var(--font-serif-display)", fontWeight: 300, fontSize: 30, lineHeight: 1.1 }}>{clientById(next.client).name}</div>
                 <div style={{ font: "var(--type-body)", color: "rgba(255,251,245,.88)", marginTop: 4 }}>{next.service} · {next.time}–{next.end}</div>
               </div>
               <div style={{ display: "flex", gap: "var(--space-8)" }}>

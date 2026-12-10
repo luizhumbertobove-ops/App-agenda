@@ -147,8 +147,8 @@
   --wash-gold: linear-gradient(135deg,#fdf7ea 0%,#f8eacb 55%,#f8ddcd 100%); /* Luz de fim de tarde: fundo do herói e da faixa de agendamento. */
   --scrim-bottom: linear-gradient(to top,rgba(26,21,19,.72),rgba(26,21,19,0)); /* Para texto sobre fotografia futura. */
   --overlay-blur: saturate(120%) blur(10px); /* backdrop-filter do cabeçalho fixo translúcido (86% linho). */
-  --weight-light: 300; /* Display Spectral, lead. */
-  --weight-regular: 400; /* Corpo; títulos de seção Spectral. */
+  --weight-light: 300; /* Display e títulos Montserrat, lead. */
+  --weight-regular: 400; /* Corpo; nome de serviço em Montserrat. */
   --weight-medium: 500; /* Botões, títulos de UI, eyebrow. */
   --weight-semibold: 600; /* Uso raro. */
   --weight-bold: 700; /* Uso raro. */
@@ -167,19 +167,19 @@
   --leading-snug: 1.25; /* Títulos. */
   --leading-normal: 1.5; /* Legendas e UI. */
   --leading-relaxed: 1.65; /* Corpo de texto. */
-  --tracking-tight: -0.015em; /* Display e títulos Spectral. */
+  --tracking-tight: -0.015em; /* Não é mais usado nos títulos (Montserrat usa 0). */
   --tracking-normal: 0; /* Padrão. */
   --tracking-wide: 0.04em; /* Legendas em caixa alta pequenas. */
   --tracking-caps: 0.14em; /* Eyebrow em caixa alta. */
-  --font-serif-display: "Spectral", Georgia, "Times New Roman", serif;
+  --font-serif-display: "Montserrat", "Helvetica Neue", Arial, sans-serif;
   --font-sans-body: "DM Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "DM Mono", "SFMono-Regular", Menlo, monospace;
   --font-portal: "Portal", "DM Sans", sans-serif;
-  --text-display-xl: italic 300 60px/1.08 var(--font-serif-display); /* Herói do site, em itálico. */
-  --text-display: italic 300 44px/1.08 var(--font-serif-display); /* --type-display: h1 e aberturas, itálico. */
-  --text-title: italic 400 34px/1.2 var(--font-serif-display); /* --type-title: títulos de seção (h2), itálico. */
+  --text-display-xl: 300 60px/1.08 var(--font-serif-display); /* Herói do site. */
+  --text-display: 300 44px/1.08 var(--font-serif-display); /* --type-display: h1 e aberturas. */
+  --text-title: 300 34px/1.2 var(--font-serif-display); /* --type-title: títulos de seção (h2). */
   --text-heading-l: 400 26px/1.25 var(--font-serif-display); /* h3: nome de serviço. */
-  --text-wordmark: italic 300 52px/1 var(--font-serif-display); /* Assinatura da marca: Spectral Light itálico, com hairline dourada ou marrom e MASSOTERAPIA em caps. */
+  --text-wordmark: 300 52px/1 var(--font-serif-display); /* Assinatura da marca: Montserrat Light reto, com hairline dourada ou marrom e MASSOTERAPIA em caps (Montserrat 500, 0.24em). */
   --text-heading: 500 21px/1.25 var(--font-sans-body); /* --type-heading: títulos de UI (h4). */
   --text-body-lead: 300 18px/1.65 var(--font-sans-body); /* --type-body-lead: leads, até 46ch. */
   --text-body-s: 400 14px/1.5 var(--font-sans-body); /* Corpo pequeno, botão sm. */
@@ -193,39 +193,35 @@
   font-size: 60px;
   line-height: 1.08;
   font-weight: 300;
-  letter-spacing: -0.015em;
-  font-style: italic;
+  letter-spacing: 0;
 }
 .display {
   font-family: var(--font-serif-display);
   font-size: 44px;
   line-height: 1.08;
   font-weight: 300;
-  letter-spacing: -0.015em;
-  font-style: italic;
+  letter-spacing: 0;
 }
 .title {
   font-family: var(--font-serif-display);
   font-size: 34px;
   line-height: 1.2;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  font-style: italic;
+  font-weight: 300;
+  letter-spacing: 0;
 }
 .heading-l {
   font-family: var(--font-serif-display);
   font-size: 26px;
   line-height: 1.25;
   font-weight: 400;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
 }
 .wordmark {
   font-family: var(--font-serif-display);
   font-size: 52px;
   line-height: 1;
   font-weight: 300;
-  letter-spacing: -0.02em;
-  font-style: italic;
+  letter-spacing: 0;
 }
 .heading {
   font-family: var(--font-sans-body);
