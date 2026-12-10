@@ -5,7 +5,7 @@
  * Fonte: projeto de design c6e4b913-f3f2-4fb9-b1a5-a6465793a440.
  */
 
-@import url("https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap");
 
 :root {
   /* base — clay */
@@ -43,7 +43,7 @@
   --focus-ring:0 0 0 3px rgba(133,94,62,.35);
 
   /* type */
-  --font-serif-display:"Spectral",Georgia,"Times New Roman",serif;
+  --font-serif-display:"Montserrat","Helvetica Neue",Arial,sans-serif;
   --font-sans-body:"DM Sans","Helvetica Neue",Arial,sans-serif;
   --font-mono:"DM Mono","SFMono-Regular",Menlo,monospace;
 
@@ -53,10 +53,10 @@
   --size-body-l:18px;--size-body-m:16px;--size-body-s:14px;--size-caption:13px;--size-micro:11px;
 
   --leading-tight:1.08;--leading-snug:1.25;--leading-normal:1.5;--leading-relaxed:1.65;
-  --tracking-tight:-0.015em;--tracking-normal:0;--tracking-wide:0.04em;--tracking-caps:0.14em;
+  --tracking-tight:0;--tracking-normal:0;--tracking-wide:0.04em;--tracking-caps:0.14em;
 
   --type-display:var(--weight-light) var(--size-display-l)/var(--leading-tight) var(--font-serif-display);
-  --type-title:var(--weight-regular) var(--size-display-m)/var(--leading-snug) var(--font-serif-display);
+  --type-title:var(--weight-light) var(--size-display-m)/var(--leading-snug) var(--font-serif-display);
   --type-heading:var(--weight-medium) var(--size-heading-m)/var(--leading-snug) var(--font-sans-body);
   --type-body:var(--weight-regular) var(--size-body-m)/var(--leading-relaxed) var(--font-sans-body);
   --type-body-lead:var(--weight-light) var(--size-body-l)/var(--leading-relaxed) var(--font-sans-body);
@@ -105,9 +105,9 @@
 
 /* Resets escopados — nunca no elemento global, pra nao vazar pro CRM interno */
 .bove-ds { background:var(--surface-page); color:var(--text-body); font:var(--type-body); -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
-.bove-ds h1, .bove-ds h2, .bove-ds h3, .bove-ds h4 { margin:0; color:var(--text-strong); font-family:var(--font-serif-display); font-weight:var(--weight-regular); line-height:var(--leading-snug); letter-spacing:var(--tracking-tight); }
+.bove-ds h1, .bove-ds h2, .bove-ds h3, .bove-ds h4 { margin:0; color:var(--text-strong); font-family:var(--font-serif-display); font-weight:var(--weight-regular); line-height:var(--leading-snug); letter-spacing:0; }
 .bove-ds h1 { font-size:var(--size-display-l); font-weight:var(--weight-light); }
-.bove-ds h2 { font-size:var(--size-display-m); }
+.bove-ds h2 { font-size:var(--size-display-m); font-weight:var(--weight-light); }
 .bove-ds h3 { font-size:var(--size-heading-l); }
 .bove-ds h4 { font-size:var(--size-heading-m); font-family:var(--font-sans-body); font-weight:var(--weight-medium); letter-spacing:0; }
 .bove-ds p { margin:0; text-wrap:pretty; }

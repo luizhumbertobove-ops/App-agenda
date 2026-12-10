@@ -74,12 +74,12 @@ function Wordmark({
   const rule = tone === "inverse" ? "rgba(255,253,251,.55)" : "var(--action-primary)";
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 5 }}>
-      <span style={{ fontFamily: "var(--font-serif-display)", fontWeight: 300, fontStyle: "italic", fontSize: size, lineHeight: 1, letterSpacing: "-.02em", color }}>
+      <span style={{ fontFamily: "var(--font-serif-display)", fontWeight: 300, fontStyle: "normal", fontSize: size, lineHeight: 1, letterSpacing: 0, color }}>
         {nome}
       </span>
       <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ width: size * 1.6, height: 1, background: rule, flex: "none" }} />
-        <span style={{ font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: sub }}>
+        <span style={{ font: "var(--weight-medium) var(--size-micro)/1.4 var(--font-serif-display)", letterSpacing: "0.24em", textTransform: "uppercase", color: sub }}>
           {espaco}
         </span>
       </span>
