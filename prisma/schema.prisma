@@ -203,6 +203,15 @@ model GoogleReview {
   updatedAt    DateTime     @updatedAt
 }
 
+/// Aparelho inscrito para receber os avisos por push.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+
 /// Item da galeria: foto ou vídeo (vídeo toca em loop, sem som, no carrossel).
 enum GalleryMediaType {
   IMAGE
