@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { pageShell } from "@/components/page-shell";
+import { PushToggle } from "@/components/push-toggle";
 import { formatDateBR, formatTimeBR } from "@/lib/date";
 import {
   janelasDaTela,
@@ -120,6 +121,8 @@ export default async function PendenciasPage() {
             </Link>
           </section>
         )}
+
+        <PushToggle />
       </div>
     </div>
   );
