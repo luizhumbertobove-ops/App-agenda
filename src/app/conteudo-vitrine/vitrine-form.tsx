@@ -107,7 +107,7 @@ export function VitrineForm({ campos, valores: valoresIniciais }: Props) {
         </section>
       ))}
 
-      <div className="sticky bottom-0 bg-gray-50 py-3 flex flex-wrap items-center gap-4">
+      <div className="sticky bottom-[var(--mobile-nav-space,0px)] bg-gray-50 py-3 flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={salvando} className="px-5 py-2.5">
           {salvando ? "Salvando..." : "Salvar alterações"}
         </Button>
