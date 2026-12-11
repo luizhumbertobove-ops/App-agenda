@@ -41,6 +41,23 @@ const mobileMore = links.filter((l) => !MOBILE_MAIN_HREFS.includes(l.href) && l.
 const railItem =
   "flex min-h-11 items-center gap-3 rounded-full text-[15px] max-lg:w-11 max-lg:justify-center lg:w-full lg:px-4";
 
+/** Curva e tempo da cápsula do celular (sai rápido e assenta macio, sem quicar). */
+const pillMotion = "duration-[280ms] ease-[cubic-bezier(.22,.8,.24,1)] motion-reduce:transition-none";
+
+/** Item da cápsula do celular: só o ícone; a tela aberta vira uma pílula marrom com o nome. */
+function pillItem(active: boolean) {
+  return `flex h-12 min-w-11 touch-manipulation items-center justify-center rounded-full transition-[background-color,color,padding] ${pillMotion} ${
+    active ? "bg-violet-600 pl-3.5 pr-4 text-white" : "px-2.5 text-gray-500"
+  }`;
+}
+
+/** Nome dentro da pílula: some no item fechado (continua lido pelo leitor de tela) e cresce no aberto. */
+function pillLabel(active: boolean) {
+  return `overflow-hidden whitespace-nowrap text-[13px] font-semibold transition-[max-width,opacity,margin] ${pillMotion} ${
+    active ? "ml-2 max-w-24 opacity-100" : "ml-0 max-w-0 opacity-0"
+  }`;
+}
+
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
@@ -161,10 +178,12 @@ export function Sidebar() {
         </div>
       </aside>
 
-      {/* Celular: barra inferior com alvos de 56px */}
+      {/* Celular: cápsula flutuante, como a do Instagram (opção B, escolhida em 10/12).
+          Só a tela aberta mostra o nome, numa pílula marrom que cresce no toque. */}
       <nav
         data-mobile-nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        aria-label="Telas"
+        className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-40 flex h-16 items-center justify-between rounded-full bg-white/85 px-2 shadow-md ring-1 ring-gray-200 backdrop-blur-md backdrop-saturate-150 md:hidden"
       >
         {mobileMain.map(({ href, label, icon: Icon }) => {
           const active = pendingHref ? pendingHref === href : isActive(pathname, href);
@@ -173,34 +192,29 @@ export function Sidebar() {
             <Link
               key={href}
               href={href}
-              aria-label={showCount ? `${count} pendências` : undefined}
+              aria-label={showCount ? `${label}, ${count} pendências` : undefined}
+              aria-current={active ? "page" : undefined}
               onClick={() => {
                 setMoreOpen(false);
                 if (!isActive(pathname, href)) setTapped({ href, from: pathname });
               }}
-              className={`flex h-16 touch-manipulation flex-col items-center justify-center gap-1 text-[11px] ${
-                active ? "font-semibold text-violet-700" : "text-gray-500"
-              }`}
+              className={pillItem(active)}
             >
-              <span className={`relative flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-violet-100" : ""}`}>
-                <Icon size={22} strokeWidth={1.75} />
-                {showCount && <CountBadge count={count} className="absolute -top-1 right-1" />}
+              <span className="relative flex shrink-0">
+                <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+                {showCount && <CountBadge count={count} className="absolute -right-2.5 -top-2 ring-2 ring-white" />}
               </span>
-              {label}
+              <span className={pillLabel(active)}>{label}</span>
             </Link>
           );
         })}
         <button
           onClick={() => setMoreOpen((v) => !v)}
           aria-expanded={moreOpen}
-          className={`flex h-16 touch-manipulation flex-col items-center justify-center gap-1 text-[11px] ${
-            moreActive || moreOpen ? "font-semibold text-violet-700" : "text-gray-500"
-          }`}
+          className={pillItem(moreActive || moreOpen)}
         >
-          <span className={`flex h-8 w-14 items-center justify-center rounded-full ${moreActive || moreOpen ? "bg-violet-100" : ""}`}>
-            <List size={22} strokeWidth={1.75} />
-          </span>
-          Mais
+          <List size={22} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+          <span className={pillLabel(moreActive || moreOpen)}>Mais</span>
         </button>
       </nav>
 

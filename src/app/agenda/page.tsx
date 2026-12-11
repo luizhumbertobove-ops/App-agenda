@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import type { ReactNode } from "react";
 import { prisma } from "@/lib/prisma";
 import { format, startOfWeek, addWeeks, addDays, subDays, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -18,8 +19,10 @@ import { APPOINTMENT_STATUS } from "@/lib/status-labels";
 import { pageShell } from "@/components/page-shell";
 import { mergePlans } from "@/lib/plan-access";
 import { OPEN_PAYMENT_STATUSES } from "@/lib/domain/constants";
+import { AgendaSwipe, DayStrip, SwipeLink, SwipeText, SwipeTrack } from "./swipe";
 
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 /** Meia-noite (horário de Brasília) de um "YYYY-MM-DD", em milissegundos. */
 function dayStartMs(dateStr: string): number {
@@ -100,13 +103,18 @@ export default async function AgendaPage({
   const nextWeek = format(addWeeks(weekStart, 1), "yyyy-MM-dd");
 
   // Limites em horário de Brasília (um atendimento às 22h não pode cair no dia seguinte).
+  const periodDays = view === "week" ? 7 : 1;
   const rangeStart = new Date(dayStartMs(view === "week" ? weekStartStr : currentDateStr));
-  const rangeEnd = new Date(rangeStart.getTime() + (view === "week" ? 7 : 1) * 24 * HOUR_MS);
+  const rangeEnd = new Date(rangeStart.getTime() + periodDays * DAY_MS);
+  // O período de antes e o de depois também vêm: ficam desenhados ao lado e aparecem
+  // enquanto o dedo arrasta a agenda no celular.
+  const fetchStart = new Date(rangeStart.getTime() - periodDays * DAY_MS);
+  const fetchEnd = new Date(rangeEnd.getTime() + periodDays * DAY_MS);
 
   const [appointments, blockedSlots, services, schedule, upcoming] = await Promise.all([
     prisma.appointment.findMany({
       where: {
-        startTime: { gte: rangeStart, lt: rangeEnd },
+        startTime: { gte: fetchStart, lt: fetchEnd },
         status: { not: "CANCELLED" },
       },
       include: {
@@ -128,11 +136,11 @@ export default async function AgendaPage({
       },
       orderBy: { startTime: "asc" },
     }),
-    // Só os bloqueios que tocam o período em tela (+1 semana, para o "Já bloqueado" do formulário).
+    // Só os bloqueios que tocam os períodos carregados (+1 semana, para o "Já bloqueado" do formulário).
     prisma.blockedSlot.findMany({
       where: {
-        startTime: { lt: new Date(rangeEnd.getTime() + 7 * 24 * HOUR_MS) },
-        endTime: { gt: rangeStart },
+        startTime: { lt: new Date(rangeEnd.getTime() + 7 * DAY_MS) },
+        endTime: { gt: fetchStart },
       },
       orderBy: { startTime: "asc" },
     }),
@@ -178,23 +186,6 @@ export default async function AgendaPage({
   );
 
   if (view === "day") {
-    const { apptsByHour, contByHour, blockedByHour } = bucketByHour(
-      currentDateStr,
-      appointments,
-      blockedSlots
-    );
-    const workRows = workHourRows(schedule, currentDateStr);
-    const dayOff = workRows.length === 0;
-
-    // Horas da jornada, mais qualquer hora fora dela que tenha atendimento ou bloqueio.
-    const hourList = Array.from(
-      new Set([
-        ...workRows,
-        ...Object.keys(apptsByHour).map(Number),
-        ...Object.keys(blockedByHour).map(Number),
-      ])
-    ).sort((a, b) => a - b);
-
     const blockedSlotsForModal = blockedSlots.map((s) => ({
       ...s,
       startTime: s.startTime.toISOString(),
@@ -224,404 +215,448 @@ export default async function AgendaPage({
       return key === currentDateStr || workHourRows(schedule, key).length > 0;
     });
 
-    return (
-      <div className={pageShell()}>
-        <div className="flex flex-col gap-6">
-          <AgendaHeader
-            view="day"
-            anchor={currentDate}
-            subtitle={`${format(currentDate, "EEEE, d 'de' MMMM", { locale: ptBR })}${isToday ? " · hoje" : ""}`}
-            showToday={!isToday}
-            todayHref="/agenda?view=day"
-            prevHref={`/agenda?date=${prevDate}`}
-            nextHref={`/agenda?date=${nextDate}`}
-            preset={
-              novo && /^\d{2}:\d{2}$/.test(novo) ? { date: currentDateStr, time: novo } : undefined
-            }
-          />
+    const dayTitle = (dateStr: string) =>
+      `${format(parseISO(dateStr), "EEEE, d 'de' MMMM", { locale: ptBR })}${dateStr === todayStr ? " · hoje" : ""}`;
+    const monthTitle = (dateStr: string) => format(parseISO(dateStr), "MMMM yyyy", { locale: ptBR });
 
-          {/* No PC, a linha do tempo fica ao lado dos próximos dias; no celular, só a linha do tempo. */}
-          <div className="flex flex-col gap-6 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_18rem] @4xl:items-start @4xl:gap-10">
-            <div className="flex min-w-0 flex-col gap-6">
-              <nav
-                aria-label="Dias da semana"
-                className="grid gap-2"
-                style={{ gridTemplateColumns: `repeat(${weekDays.length}, minmax(0, 1fr))` }}
-              >
-                {weekDays.map((d) => {
-                  const key = format(d, "yyyy-MM-dd");
-                  const on = key === currentDateStr;
-                  return (
-                    <Link
-                      key={key}
-                      href={`/agenda?date=${key}`}
-                      aria-current={on ? "date" : undefined}
-                      className={`flex h-14 flex-col items-center justify-center rounded-xl border transition-colors ${
-                        on
-                          ? "border-violet-600 bg-violet-600 text-white"
-                          : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-                      }`}
-                    >
-                      <span className={`text-xs capitalize ${on ? "text-white/80" : "text-gray-500"}`}>
-                        {format(d, "EEE", { locale: ptBR })}
-                      </span>
-                      <span className="text-lg font-medium leading-none tabular-nums">
-                        {format(d, "d")}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </nav>
+    // Linha do tempo de um dia: as horas da jornada, mais qualquer hora fora dela com atendimento ou bloqueio.
+    const dayTimeline = (dateStr: string) => {
+      const { apptsByHour, contByHour, blockedByHour } = bucketByHour(dateStr, appointments, blockedSlots);
+      const workRows = workHourRows(schedule, dateStr);
+      const hourList = Array.from(
+        new Set([
+          ...workRows,
+          ...Object.keys(apptsByHour).map(Number),
+          ...Object.keys(blockedByHour).map(Number),
+        ])
+      ).sort((a, b) => a - b);
 
-              {dayOff && (
-                <p className="rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-600">
-                  Dia de folga na sua jornada. Você ainda pode encaixar alguém pelo botão de novo
-                  agendamento.
-                </p>
-              )}
+      return (
+        // No celular a linha do tempo vai de ponta a ponta, para o dia vizinho entrar pela borda da tela.
+        <div className="flex flex-col gap-6 px-5 md:px-0">
+          {workRows.length === 0 && (
+            <p className="rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-600">
+              Dia de folga na sua jornada. Você ainda pode encaixar alguém pelo botão de novo
+              agendamento.
+            </p>
+          )}
 
-              <ol className="flex flex-col">
-                {hourList.map((hour) => {
-                  const hourAppts = apptsByHour[hour] ?? [];
-                  const hourBlocked = blockedByHour[hour] ?? [];
-                  const hourCont = contByHour[hour] ?? [];
-                  const isEmpty = hourAppts.length === 0 && hourBlocked.length === 0 && hourCont.length === 0;
+          <ol className="flex flex-col">
+            {hourList.map((hour) => {
+              const hourAppts = apptsByHour[hour] ?? [];
+              const hourBlocked = blockedByHour[hour] ?? [];
+              const hourCont = contByHour[hour] ?? [];
+              const isEmpty = hourAppts.length === 0 && hourBlocked.length === 0 && hourCont.length === 0;
 
-                  return (
-                    <li key={hour} className="flex gap-3">
-                      <span className="w-12 shrink-0 pt-3 text-sm tabular-nums text-gray-500">
-                        {hh(hour)}
-                      </span>
-                      <div className="flex min-w-0 flex-1 flex-col gap-2 pb-3">
-                        {hourBlocked.map((slot) => (
-                          <BlockedSlotChip
-                            key={slot.id}
-                            variant="day"
-                            id={slot.id}
-                            startTime={slot.startTime.toISOString()}
-                            endTime={slot.endTime.toISOString()}
-                            reason={slot.reason}
-                          />
-                        ))}
+              return (
+                <li key={hour} className="flex gap-3">
+                  <span className="w-12 shrink-0 pt-3 text-sm tabular-nums text-gray-500">
+                    {hh(hour)}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 pb-3">
+                    {hourBlocked.map((slot) => (
+                      <BlockedSlotChip
+                        key={slot.id}
+                        variant="day"
+                        id={slot.id}
+                        startTime={slot.startTime.toISOString()}
+                        endTime={slot.endTime.toISOString()}
+                        reason={slot.reason}
+                      />
+                    ))}
 
-                        {hourCont.map((appt) => (
-                          <div
-                            key={appt.id}
-                            className="flex min-h-12 items-center rounded-xl bg-violet-50 px-3 text-sm text-violet-700"
-                          >
-                            {appt.client?.name ?? appt.title.split(" - ")[0].trim()} · continua até{" "}
-                            {formatTimeBR(appt.endTime)}
-                          </div>
-                        ))}
-
-                        {isEmpty && (
-                          <Link
-                            href={`/agenda?date=${currentDateStr}&novo=${hh(hour)}`}
-                            scroll={false}
-                            aria-label={`Agendar às ${hh(hour)}`}
-                            className="flex min-h-12 items-center rounded-xl border border-dashed border-gray-300 px-3 text-sm text-gray-400 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
-                          >
-                            Livre
-                          </Link>
-                        )}
-
-                        {hourAppts.map((appt) => (
-                          <article
-                            key={appt.id}
-                            className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                {appt.client ? (
-                                  <Link
-                                    href={`/clientes/${appt.client.id}`}
-                                    className="block truncate text-sm font-medium text-gray-900 hover:underline"
-                                  >
-                                    {appt.client.name}
-                                  </Link>
-                                ) : (
-                                  <p className="truncate text-sm font-medium text-gray-900">
-                                    {appt.title}
-                                  </p>
-                                )}
-                                <p className="text-xs text-gray-500">
-                                  {formatTimeBR(appt.startTime)}–{formatTimeBR(appt.endTime)}
-                                  {appt.serviceType ? ` · ${appt.serviceType}` : ""}
-                                </p>
-                              </div>
-                              <div className="flex shrink-0 items-center gap-1.5">
-                                {appt.isPartner && (
-                                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-                                    Parceria
-                                  </span>
-                                )}
-                                <StatusBadge status={appt.status} map={APPOINTMENT_STATUS} />
-                              </div>
-                            </div>
-                            <div className="mt-3">
-                              <AppointmentActions
-                                appointmentId={appt.id}
-                                status={
-                                  appt.status as "SCHEDULED" | "CONFIRMED" | "DONE" | "CANCELLED"
-                                }
-                                startTime={appt.startTime.toISOString()}
-                                endTime={appt.endTime.toISOString()}
-                                serverNow={renderedAt}
-                                defaultAmount={suggestedAmount(appt)}
-                                clientId={appt.clientId}
-                                clientName={appt.client?.name ?? appt.title.split(" - ")[0].trim()}
-                                serviceType={appt.serviceType}
-                                notes={appt.notes}
-                                planRemaining={planRemaining(appt)}
-                                isPartner={appt.isPartner}
-                              />
-                            </div>
-                          </article>
-                        ))}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4 @4xl:hidden">
-                {dayTools}
-              </div>
-            </div>
-
-            <aside aria-label="Próximos dias" className="hidden flex-col gap-6 @4xl:sticky @4xl:top-8 @4xl:flex">
-              <section>
-                <h2 className="text-[17px] font-semibold text-gray-900">Próximos dias</h2>
-                {upcomingByDay.length === 0 ? (
-                  <p className="mt-3 text-sm text-gray-500">Nada marcado depois deste dia.</p>
-                ) : (
-                  <div className="mt-3 flex flex-col gap-4">
-                    {upcomingByDay.map(({ key, label, items }) => (
-                      <div key={key}>
-                        <Link
-                          href={`/agenda?date=${key}`}
-                          className="block w-fit text-xs font-medium text-gray-500 first-letter:uppercase hover:text-violet-700"
-                        >
-                          {label}
-                        </Link>
-                        <ul className="mt-1.5 overflow-hidden rounded-xl border border-gray-200 bg-white">
-                          {items.map((a) => (
-                            <li key={a.id} className="border-b border-gray-200 last:border-b-0">
-                              <Link
-                                href={`/agenda?date=${key}`}
-                                className="flex min-h-12 items-center gap-3 px-3 py-2 hover:bg-gray-50"
-                              >
-                                <span className="w-11 shrink-0 text-sm font-semibold tabular-nums text-gray-900">
-                                  {formatTimeBR(a.startTime)}
-                                </span>
-                                <span className="flex min-w-0 flex-col">
-                                  <span className="truncate text-sm text-gray-900">
-                                    {a.client?.name ?? a.title.split(" - ")[0].trim()}
-                                  </span>
-                                  {a.serviceType && (
-                                    <span className="truncate text-xs text-gray-500">{a.serviceType}</span>
-                                  )}
-                                </span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
+                    {hourCont.map((appt) => (
+                      <div
+                        key={appt.id}
+                        className="flex min-h-12 items-center rounded-xl bg-violet-50 px-3 text-sm text-violet-700"
+                      >
+                        {appt.client?.name ?? appt.title.split(" - ")[0].trim()} · continua até{" "}
+                        {formatTimeBR(appt.endTime)}
                       </div>
                     ))}
+
+                    {isEmpty && (
+                      <Link
+                        href={`/agenda?date=${dateStr}&novo=${hh(hour)}`}
+                        scroll={false}
+                        aria-label={`Agendar às ${hh(hour)}`}
+                        className="flex min-h-12 items-center rounded-xl border border-dashed border-gray-300 px-3 text-sm text-gray-400 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
+                      >
+                        Livre
+                      </Link>
+                    )}
+
+                    {hourAppts.map((appt) => (
+                      <article
+                        key={appt.id}
+                        className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            {appt.client ? (
+                              <Link
+                                href={`/clientes/${appt.client.id}`}
+                                className="block truncate text-sm font-medium text-gray-900 hover:underline"
+                              >
+                                {appt.client.name}
+                              </Link>
+                            ) : (
+                              <p className="truncate text-sm font-medium text-gray-900">
+                                {appt.title}
+                              </p>
+                            )}
+                            <p className="text-xs text-gray-500">
+                              {formatTimeBR(appt.startTime)}–{formatTimeBR(appt.endTime)}
+                              {appt.serviceType ? ` · ${appt.serviceType}` : ""}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {appt.isPartner && (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                                Parceria
+                              </span>
+                            )}
+                            <StatusBadge status={appt.status} map={APPOINTMENT_STATUS} />
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <AppointmentActions
+                            appointmentId={appt.id}
+                            status={
+                              appt.status as "SCHEDULED" | "CONFIRMED" | "DONE" | "CANCELLED"
+                            }
+                            startTime={appt.startTime.toISOString()}
+                            endTime={appt.endTime.toISOString()}
+                            serverNow={renderedAt}
+                            defaultAmount={suggestedAmount(appt)}
+                            clientId={appt.clientId}
+                            clientName={appt.client?.name ?? appt.title.split(" - ")[0].trim()}
+                            serviceType={appt.serviceType}
+                            notes={appt.notes}
+                            planRemaining={planRemaining(appt)}
+                            isPartner={appt.isPartner}
+                          />
+                        </div>
+                      </article>
+                    ))}
                   </div>
-                )}
-              </section>
-              <div className="flex flex-col items-start gap-2 border-t border-gray-200 pt-4">{dayTools}</div>
-            </aside>
-          </div>
+                </li>
+              );
+            })}
+          </ol>
         </div>
+      );
+    };
+
+    return (
+      <div className={pageShell()}>
+        <AgendaSwipe
+          periodKey={`day:${currentDateStr}`}
+          prevHref={`/agenda?date=${prevDate}`}
+          nextHref={`/agenda?date=${nextDate}`}
+        >
+          <div className="flex flex-col gap-6">
+            <AgendaHeader
+              view="day"
+              eyebrow={<SwipeText values={[monthTitle(prevDate), monthTitle(currentDateStr), monthTitle(nextDate)]} />}
+              subtitle={<SwipeText values={[dayTitle(prevDate), dayTitle(currentDateStr), dayTitle(nextDate)]} />}
+              showToday={!isToday}
+              todayHref="/agenda?view=day"
+              prevHref={`/agenda?date=${prevDate}`}
+              nextHref={`/agenda?date=${nextDate}`}
+              preset={
+                novo && /^\d{2}:\d{2}$/.test(novo) ? { date: currentDateStr, time: novo } : undefined
+              }
+            />
+
+            {/* No PC, a linha do tempo fica ao lado dos próximos dias; no celular, só a linha do tempo. */}
+            <div className="flex flex-col gap-6 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_18rem] @4xl:items-start @4xl:gap-10">
+              <div className="flex min-w-0 flex-col gap-6">
+                <DayStrip
+                  days={weekDays.map((d) => ({
+                    key: format(d, "yyyy-MM-dd"),
+                    weekday: format(d, "EEE", { locale: ptBR }),
+                    day: format(d, "d"),
+                  }))}
+                  current={currentDateStr}
+                  prevKey={prevDate}
+                  nextKey={nextDate}
+                />
+
+                {/* Deslizar para o lado troca de dia; o dia de antes e o de depois já estão desenhados. */}
+                <div className="-mx-5 md:mx-0">
+                  <SwipeTrack prev={dayTimeline(prevDate)} next={dayTimeline(nextDate)}>
+                    {dayTimeline(currentDateStr)}
+                  </SwipeTrack>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4 @4xl:hidden">
+                  {dayTools}
+                </div>
+              </div>
+
+              <aside aria-label="Próximos dias" className="hidden flex-col gap-6 @4xl:sticky @4xl:top-8 @4xl:flex">
+                <section>
+                  <h2 className="text-[17px] font-semibold text-gray-900">Próximos dias</h2>
+                  {upcomingByDay.length === 0 ? (
+                    <p className="mt-3 text-sm text-gray-500">Nada marcado depois deste dia.</p>
+                  ) : (
+                    <div className="mt-3 flex flex-col gap-4">
+                      {upcomingByDay.map(({ key, label, items }) => (
+                        <div key={key}>
+                          <Link
+                            href={`/agenda?date=${key}`}
+                            className="block w-fit text-xs font-medium text-gray-500 first-letter:uppercase hover:text-violet-700"
+                          >
+                            {label}
+                          </Link>
+                          <ul className="mt-1.5 overflow-hidden rounded-xl border border-gray-200 bg-white">
+                            {items.map((a) => (
+                              <li key={a.id} className="border-b border-gray-200 last:border-b-0">
+                                <Link
+                                  href={`/agenda?date=${key}`}
+                                  className="flex min-h-12 items-center gap-3 px-3 py-2 hover:bg-gray-50"
+                                >
+                                  <span className="w-11 shrink-0 text-sm font-semibold tabular-nums text-gray-900">
+                                    {formatTimeBR(a.startTime)}
+                                  </span>
+                                  <span className="flex min-w-0 flex-col">
+                                    <span className="truncate text-sm text-gray-900">
+                                      {a.client?.name ?? a.title.split(" - ")[0].trim()}
+                                    </span>
+                                    {a.serviceType && (
+                                      <span className="truncate text-xs text-gray-500">{a.serviceType}</span>
+                                    )}
+                                  </span>
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+                <div className="flex flex-col items-start gap-2 border-t border-gray-200 pt-4">{dayTools}</div>
+              </aside>
+            </div>
+          </div>
+        </AgendaSwipe>
       </div>
     );
   }
 
-  // ── Visão semanal: grade de hora em hora (rola na horizontal no celular) ──
-  const days = Array.from({ length: 7 }, (_, i) => format(addDays(weekStart, i), "yyyy-MM-dd"));
-  const buckets = Object.fromEntries(
-    days.map((key) => [key, bucketByHour(key, appointments, blockedSlots)])
-  );
-  const hourList = Array.from(
-    new Set(
-      days.flatMap((key) => [
-        ...workHourRows(schedule, key),
-        ...Object.keys(buckets[key].apptsByHour).map(Number),
-        ...Object.keys(buckets[key].blockedByHour).map(Number),
-      ])
-    )
-  ).sort((a, b) => a - b);
+  // ── Visão semanal: grade de hora em hora ──
+  const weekDaysOf = (startKey: string) =>
+    Array.from({ length: 7 }, (_, i) => format(addDays(parseISO(startKey), i), "yyyy-MM-dd"));
+  const days = weekDaysOf(weekStartStr);
+  const weekTitle = (startKey: string) => {
+    const start = parseISO(startKey);
+    return `${format(start, "dd/MM")} a ${format(addDays(start, 6), "dd/MM/yyyy")}`;
+  };
+  const monthTitle = (d: Date) => format(d, "MMMM yyyy", { locale: ptBR });
+
+  // Grade de uma semana: as horas da jornada de qualquer dia, mais as horas com atendimento ou bloqueio.
+  const weekGrid = (startKey: string) => {
+    const gridDays = weekDaysOf(startKey);
+    const buckets = Object.fromEntries(
+      gridDays.map((key) => [key, bucketByHour(key, appointments, blockedSlots)])
+    );
+    const hourList = Array.from(
+      new Set(
+        gridDays.flatMap((key) => [
+          ...workHourRows(schedule, key),
+          ...Object.keys(buckets[key].apptsByHour).map(Number),
+          ...Object.keys(buckets[key].blockedByHour).map(Number),
+        ])
+      )
+    ).sort((a, b) => a - b);
+
+    return (
+      <div
+        role="grid"
+        aria-label="Semana de hora em hora"
+        className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] overflow-hidden border-y border-gray-200 bg-white md:grid-cols-[3rem_repeat(7,minmax(0,1fr))] md:rounded-xl md:border"
+      >
+        {/* Cabeçalho: dias */}
+        <div className="sticky left-0 z-10 border-b border-gray-200 bg-white" />
+        {gridDays.map((key) => {
+          const d = parseISO(key);
+          const isDayToday = key === todayStr;
+          const off = workHourRows(schedule, key).length === 0;
+          return (
+            <Link
+              key={key}
+              href={`/agenda?date=${key}`}
+              aria-label={off ? `${format(d, "EEEE, d", { locale: ptBR })} (folga)` : undefined}
+              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 border-b border-l border-gray-200 py-2 text-center hover:bg-gray-50 ${
+                isDayToday ? "bg-amber-50" : off ? "bg-gray-50 opacity-60" : ""
+              }`}
+            >
+              <span
+                className={`text-[11px] capitalize md:text-xs ${isDayToday ? "text-violet-700" : "text-gray-500"}`}
+              >
+                {/* No celular só as 3 primeiras letras ("seg"), para caber a semana inteira. */}
+                <span className="md:hidden">{format(d, "EEE", { locale: ptBR }).slice(0, 3)}</span>
+                <span className="hidden md:inline">{format(d, "EEE", { locale: ptBR })}</span>
+              </span>
+              <span
+                className={`text-base font-medium leading-none tabular-nums md:text-lg ${
+                  isDayToday ? "text-violet-700" : "text-gray-900"
+                }`}
+              >
+                {format(d, "d")}
+              </span>
+            </Link>
+          );
+        })}
+
+        {/* Linhas de hora */}
+        {hourList.map((hour) => (
+          <div key={hour} role="row" className="contents">
+            <div className="border-t border-gray-100 bg-white pr-1 pt-2 text-right text-[10px] tabular-nums text-gray-500 md:pr-2 md:text-xs">
+              <span className="md:hidden">{hour}h</span>
+              <span className="hidden md:inline">{hh(hour)}</span>
+            </div>
+            {gridDays.map((key) => {
+              const appts = buckets[key].apptsByHour[hour] ?? [];
+              const blocked = buckets[key].blockedByHour[hour] ?? [];
+              const cont = buckets[key].contByHour[hour] ?? [];
+              const working = isWorkHour(schedule, key, hour);
+              return (
+                <div
+                  key={key}
+                  role="gridcell"
+                  className={`flex min-h-14 min-w-0 flex-col gap-1 border-l border-t border-gray-100 p-0.5 md:p-1 ${
+                    working ? "" : "bg-gray-50"
+                  }`}
+                >
+                  {blocked.map((slot) => (
+                    <BlockedSlotChip
+                      key={slot.id}
+                      variant="week"
+                      id={slot.id}
+                      startTime={slot.startTime.toISOString()}
+                      endTime={slot.endTime.toISOString()}
+                      reason={slot.reason}
+                    />
+                  ))}
+                  {appts.map((appt) => (
+                    <WeekAppointmentCard
+                      key={appt.id}
+                      appointmentId={appt.id}
+                      status={appt.status as "SCHEDULED" | "CONFIRMED" | "DONE" | "CANCELLED"}
+                      startTime={appt.startTime.toISOString()}
+                      endTime={appt.endTime.toISOString()}
+                      serverNow={renderedAt}
+                      defaultAmount={suggestedAmount(appt)}
+                      clientId={appt.clientId}
+                      clientName={appt.client?.name ?? appt.title.split(" - ")[0].trim()}
+                      serviceType={appt.serviceType}
+                      notes={appt.notes}
+                      planRemaining={planRemaining(appt)}
+                      isPartner={appt.isPartner}
+                    />
+                  ))}
+                  {cont.map((appt) => (
+                    <div
+                      key={appt.id}
+                      className="flex min-h-11 min-w-0 flex-1 items-center truncate rounded-lg bg-violet-50 px-1 text-[10px] text-violet-700 md:px-2 md:text-xs"
+                    >
+                      {appt.client?.name ?? appt.title.split(" - ")[0].trim()}
+                    </div>
+                  ))}
+                  {working && appts.length === 0 && blocked.length === 0 && cont.length === 0 && (
+                    <Link
+                      href={`/agenda?view=week&week=${startKey}&date=${key}&novo=${hh(hour)}`}
+                      scroll={false}
+                      aria-label={`Agendar em ${format(parseISO(key), "d/MM")} às ${hh(hour)}`}
+                      className="flex min-h-11 flex-1 items-center justify-center rounded-lg text-xs text-gray-300 transition-colors hover:bg-violet-50 hover:text-violet-700 active:bg-violet-50"
+                    >
+                      {/* No celular a célula vazia fica limpa (continua tocável para agendar). */}
+                      <span className="hidden md:inline">Livre</span>
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   const currentWeekKey = format(startOfWeek(today, { weekStartsOn: 1 }), "yyyy-MM-dd");
   const isCurrentWeek = weekStartStr === currentWeekKey;
-  const weekEndDate = addDays(weekStart, 6);
 
   return (
     <div className={pageShell()}>
-      <div className="flex flex-col gap-6">
-        <AgendaHeader
-          view="week"
-          anchor={baseDate}
-          subtitle={`${format(weekStart, "dd/MM")} a ${format(weekEndDate, "dd/MM/yyyy")}`}
-          showToday={!isCurrentWeek}
-          todayHref="/agenda?view=week"
-          prevHref={`/agenda?view=week&week=${prevWeek}`}
-          nextHref={`/agenda?view=week&week=${nextWeek}`}
-          preset={
-            novo && /^\d{2}:\d{2}$/.test(novo) && dateParam
-              ? { date: dateParam, time: novo, returnTo: `/agenda?view=week&week=${weekStartStr}` }
-              : undefined
-          }
-        />
+      <AgendaSwipe
+        periodKey={`week:${weekStartStr}`}
+        prevHref={`/agenda?view=week&week=${prevWeek}`}
+        nextHref={`/agenda?view=week&week=${nextWeek}`}
+      >
+        <div className="flex flex-col gap-6">
+          <AgendaHeader
+            view="week"
+            eyebrow={
+              <SwipeText
+                values={[monthTitle(parseISO(prevWeek)), monthTitle(baseDate), monthTitle(parseISO(nextWeek))]}
+              />
+            }
+            subtitle={<SwipeText values={[weekTitle(prevWeek), weekTitle(weekStartStr), weekTitle(nextWeek)]} />}
+            showToday={!isCurrentWeek}
+            todayHref="/agenda?view=week"
+            prevHref={`/agenda?view=week&week=${prevWeek}`}
+            nextHref={`/agenda?view=week&week=${nextWeek}`}
+            preset={
+              novo && /^\d{2}:\d{2}$/.test(novo) && dateParam
+                ? { date: dateParam, time: novo, returnTo: `/agenda?view=week&week=${weekStartStr}` }
+                : undefined
+            }
+          />
 
-        {/* Os 7 dias cabem na tela também no celular (colunas estreitas, cartões compactos). */}
-        {/* No celular a grade vai de ponta a ponta: cada dia ganha largura para o nome. */}
-        <div className="-mx-5 md:mx-0">
-          <div
-            role="grid"
-            aria-label="Semana de hora em hora"
-            className="grid grid-cols-[1.75rem_repeat(7,minmax(0,1fr))] overflow-hidden border-y border-gray-200 bg-white md:grid-cols-[3rem_repeat(7,minmax(0,1fr))] md:rounded-xl md:border"
-          >
-            {/* Cabeçalho: dias */}
-            <div className="sticky left-0 z-10 border-b border-gray-200 bg-white" />
-            {days.map((key) => {
-              const d = parseISO(key);
-              const isDayToday = key === todayStr;
-              const off = workHourRows(schedule, key).length === 0;
-              return (
-                <Link
-                  key={key}
-                  href={`/agenda?date=${key}`}
-                  aria-label={off ? `${format(d, "EEEE, d", { locale: ptBR })} (folga)` : undefined}
-                  className={`flex min-w-0 flex-col items-center justify-center gap-0.5 border-b border-l border-gray-200 py-2 text-center hover:bg-gray-50 ${
-                    isDayToday ? "bg-amber-50" : off ? "bg-gray-50 opacity-60" : ""
-                  }`}
-                >
-                  <span
-                    className={`text-[11px] capitalize md:text-xs ${isDayToday ? "text-violet-700" : "text-gray-500"}`}
-                  >
-                    {/* No celular só as 3 primeiras letras ("seg"), para caber a semana inteira. */}
-                    <span className="md:hidden">{format(d, "EEE", { locale: ptBR }).slice(0, 3)}</span>
-                    <span className="hidden md:inline">{format(d, "EEE", { locale: ptBR })}</span>
-                  </span>
-                  <span
-                    className={`text-base font-medium leading-none tabular-nums md:text-lg ${
-                      isDayToday ? "text-violet-700" : "text-gray-900"
-                    }`}
-                  >
-                    {format(d, "d")}
-                  </span>
-                </Link>
-              );
-            })}
+          {/* Os 7 dias cabem na tela também no celular (colunas estreitas, cartões compactos). */}
+          {/* No celular a grade vai de ponta a ponta: cada dia ganha largura para o nome. */}
+          {/* Deslizar para o lado troca de semana; a de antes e a de depois já estão desenhadas. */}
+          <div className="-mx-5 md:mx-0">
+            <SwipeTrack prev={weekGrid(prevWeek)} next={weekGrid(nextWeek)}>
+              {weekGrid(weekStartStr)}
+            </SwipeTrack>
+          </div>
 
-            {/* Linhas de hora */}
-            {hourList.map((hour) => (
-              <div key={hour} role="row" className="contents">
-                <div className="border-t border-gray-100 bg-white pr-1 pt-2 text-right text-[10px] tabular-nums text-gray-500 md:pr-2 md:text-xs">
-                  <span className="md:hidden">{hour}h</span>
-                  <span className="hidden md:inline">{hh(hour)}</span>
-                </div>
-                {days.map((key) => {
-                  const appts = buckets[key].apptsByHour[hour] ?? [];
-                  const blocked = buckets[key].blockedByHour[hour] ?? [];
-                  const cont = buckets[key].contByHour[hour] ?? [];
-                  const working = isWorkHour(schedule, key, hour);
-                  return (
-                    <div
-                      key={key}
-                      role="gridcell"
-                      className={`flex min-h-14 min-w-0 flex-col gap-1 border-l border-t border-gray-100 p-0.5 md:p-1 ${
-                        working ? "" : "bg-gray-50"
-                      }`}
-                    >
-                      {blocked.map((slot) => (
-                        <BlockedSlotChip
-                          key={slot.id}
-                          variant="week"
-                          id={slot.id}
-                          startTime={slot.startTime.toISOString()}
-                          endTime={slot.endTime.toISOString()}
-                          reason={slot.reason}
-                        />
-                      ))}
-                      {appts.map((appt) => (
-                        <WeekAppointmentCard
-                          key={appt.id}
-                          appointmentId={appt.id}
-                          status={appt.status as "SCHEDULED" | "CONFIRMED" | "DONE" | "CANCELLED"}
-                          startTime={appt.startTime.toISOString()}
-                          endTime={appt.endTime.toISOString()}
-                          serverNow={renderedAt}
-                          defaultAmount={suggestedAmount(appt)}
-                          clientId={appt.clientId}
-                          clientName={appt.client?.name ?? appt.title.split(" - ")[0].trim()}
-                          serviceType={appt.serviceType}
-                          notes={appt.notes}
-                          planRemaining={planRemaining(appt)}
-                          isPartner={appt.isPartner}
-                        />
-                      ))}
-                      {cont.map((appt) => (
-                        <div
-                          key={appt.id}
-                          className="flex min-h-11 min-w-0 flex-1 items-center truncate rounded-lg bg-violet-50 px-1 text-[10px] text-violet-700 md:px-2 md:text-xs"
-                        >
-                          {appt.client?.name ?? appt.title.split(" - ")[0].trim()}
-                        </div>
-                      ))}
-                      {working && appts.length === 0 && blocked.length === 0 && cont.length === 0 && (
-                        <Link
-                          href={`/agenda?view=week&week=${weekStartStr}&date=${key}&novo=${hh(hour)}`}
-                          scroll={false}
-                          aria-label={`Agendar em ${format(parseISO(key), "d/MM")} às ${hh(hour)}`}
-                          className="flex min-h-11 flex-1 items-center justify-center rounded-lg text-xs text-gray-300 transition-colors hover:bg-violet-50 hover:text-violet-700 active:bg-violet-50"
-                        >
-                          {/* No celular a célula vazia fica limpa (continua tocável para agendar). */}
-                          <span className="hidden md:inline">Livre</span>
-                        </Link>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500" aria-label="Legenda">
+            <span className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-blue-400" aria-hidden /> Agendado
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-green-500" aria-hidden /> Confirmado
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-amber-400" aria-hidden /> Concluído
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
+            <BlockSlotModal
+              currentDate={days.includes(todayStr) ? todayStr : weekStartStr}
+              blockedSlots={blockedSlots.map((s) => ({
+                ...s,
+                startTime: s.startTime.toISOString(),
+                endTime: s.endTime.toISOString(),
+              }))}
+            />
+            {jornadaLink}
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500" aria-label="Legenda">
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-blue-400" aria-hidden /> Agendado
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-green-500" aria-hidden /> Confirmado
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-amber-400" aria-hidden /> Concluído
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
-          <BlockSlotModal
-            currentDate={days.includes(todayStr) ? todayStr : weekStartStr}
-            blockedSlots={blockedSlots.map((s) => ({
-              ...s,
-              startTime: s.startTime.toISOString(),
-              endTime: s.endTime.toISOString(),
-            }))}
-          />
-          {jornadaLink}
-        </div>
-      </div>
+      </AgendaSwipe>
     </div>
   );
 }
 
 function AgendaHeader({
   view,
-  anchor,
+  eyebrow,
   subtitle,
   showToday,
   todayHref,
@@ -630,8 +665,9 @@ function AgendaHeader({
   preset,
 }: {
   view: "day" | "week";
-  anchor: Date;
-  subtitle: string;
+  /** Mês em cima do título; acompanha o deslizar. */
+  eyebrow: ReactNode;
+  subtitle: ReactNode;
   showToday: boolean;
   todayHref: string;
   prevHref: string;
@@ -649,9 +685,7 @@ function AgendaHeader({
     <header className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-amber-700">
-            {format(anchor, "MMMM yyyy", { locale: ptBR })}
-          </p>
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-amber-700">{eyebrow}</p>
           <h1 className="font-display text-3xl text-gray-900">Agenda</h1>
           <p className="mt-1 text-sm capitalize text-gray-500">{subtitle}</p>
         </div>
@@ -691,20 +725,22 @@ function AgendaHeader({
               Hoje
             </Link>
           )}
-          <Link
+          <SwipeLink
+            step={-1}
             href={prevHref}
             aria-label={view === "day" ? "Dia anterior" : "Semana anterior"}
             className={navBtn}
           >
             <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
-          </Link>
-          <Link
+          </SwipeLink>
+          <SwipeLink
+            step={1}
             href={nextHref}
             aria-label={view === "day" ? "Próximo dia" : "Próxima semana"}
             className={navBtn}
           >
             <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" />
-          </Link>
+          </SwipeLink>
         </div>
       </div>
     </header>

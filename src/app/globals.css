@@ -137,9 +137,14 @@ body {
   outline-offset: 2px;
 }
 
-/* Espaço para a barra inferior do celular (só nas telas do admin, onde ela existe). */
+/* Espaço para a cápsula flutuante do celular (só nas telas do admin, onde ela existe):
+   64px da cápsula + 12px até a borda + 16px de folga. Barras grudadas no rodapé usam a mesma
+   medida (`bottom-[var(--mobile-nav-space,0px)]`) para ficar acima dela. */
 @media (max-width: 767px) {
+  body:has([data-mobile-nav]) {
+    --mobile-nav-space: calc(92px + env(safe-area-inset-bottom));
+  }
   body:has([data-mobile-nav]) main {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: var(--mobile-nav-space);
   }
 }
