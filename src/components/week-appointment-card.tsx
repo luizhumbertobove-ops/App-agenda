@@ -6,24 +6,10 @@ import { X } from "lucide-react";
 import { Modal } from "@/components/modal";
 import { StatusBadge } from "@/components/status-badge";
 import { AppointmentActions } from "@/components/appointment-actions";
-import { APPOINTMENT_STATUS } from "@/lib/status-labels";
+import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_CARD, FALLBACK_STATUS_CARD } from "@/lib/status-labels";
 import { formatTimeBR, formatLongDateBR } from "@/lib/date";
 
 type Status = "SCHEDULED" | "CONFIRMED" | "DONE" | "CANCELLED";
-
-/** Fundo do cartão no celular pelo status (no PC o status é o ponto de cor). */
-const STATUS_BG_MOBILE: Record<string, string> = {
-  SCHEDULED: "bg-blue-50",
-  CONFIRMED: "bg-green-50",
-  DONE: "bg-amber-50",
-};
-
-/** Ponto de cor pelo status (o design system não usa borda de um lado só). */
-const STATUS_DOT: Record<string, string> = {
-  SCHEDULED: "bg-blue-400",
-  CONFIRMED: "bg-green-500",
-  DONE: "bg-amber-400",
-};
 
 /**
  * Cartão compacto da grade semanal. Tocar abre uma folha com os dados do atendimento
@@ -64,19 +50,17 @@ export function WeekAppointmentCard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`flex min-h-11 w-full min-w-0 flex-col justify-center rounded-md border border-gray-200 px-[3px] py-1 text-left hover:bg-gray-50 md:rounded-lg md:bg-white md:px-2 ${
-          STATUS_BG_MOBILE[status] ?? "bg-white"
-        } ${
-          status === "DONE" ? "opacity-70" : ""
+        className={`flex min-h-11 w-full min-w-0 flex-col justify-center rounded-md border px-[3px] py-1 text-left hover:brightness-[0.97] md:rounded-lg md:px-2 ${
+          APPOINTMENT_STATUS_CARD[status] ?? FALLBACK_STATUS_CARD
         }`}
       >
-        {/* No celular a hora só aparece se não for cheia (a linha da grade já diz a hora). */}
+        {/* O status é o contorno e o fundo do cartão (cor igual no celular e no PC).
+            No celular a hora só aparece se não for cheia (a linha da grade já diz a hora). */}
         <span
-          className={`items-center gap-1 text-[9px] tabular-nums text-gray-500 md:flex md:text-[11px] ${
+          className={`items-center gap-1 text-[9px] tabular-nums text-gray-600 md:flex md:text-[11px] ${
             onTheHour ? "hidden" : "flex"
           }`}
         >
-          <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${STATUS_DOT[status] ?? "bg-gray-400"}`} />
           {formatTimeBR(new Date(startTime))}
         </span>
         <span className="flex min-w-0 items-start gap-1">

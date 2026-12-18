@@ -15,7 +15,7 @@ import { WeekAppointmentCard } from "@/components/week-appointment-card";
 import { BlockedSlotChip } from "@/components/blocked-slot-chip";
 import { BlockSlotModal } from "@/components/block-slot-modal";
 import { StatusBadge } from "@/components/status-badge";
-import { APPOINTMENT_STATUS } from "@/lib/status-labels";
+import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_CARD, FALLBACK_STATUS_CARD } from "@/lib/status-labels";
 import { pageShell } from "@/components/page-shell";
 import { mergePlans } from "@/lib/plan-access";
 import { OPEN_PAYMENT_STATUSES } from "@/lib/domain/constants";
@@ -561,7 +561,9 @@ export default async function AgendaPage({
                   {cont.map((appt) => (
                     <div
                       key={appt.id}
-                      className="flex min-h-11 min-w-0 flex-1 items-center truncate rounded-lg bg-violet-50 px-1 text-[10px] text-violet-700 md:px-2 md:text-xs"
+                      className={`flex min-h-11 min-w-0 flex-1 items-center truncate rounded-lg border px-1 text-[10px] text-gray-600 md:px-2 md:text-xs ${
+                        APPOINTMENT_STATUS_CARD[appt.status] ?? FALLBACK_STATUS_CARD
+                      }`}
                     >
                       {appt.client?.name ?? appt.title.split(" - ")[0].trim()}
                     </div>
@@ -627,13 +629,13 @@ export default async function AgendaPage({
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500" aria-label="Legenda">
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-blue-400" aria-hidden /> Agendado
+              <span className={`h-3 w-4 rounded-sm border ${APPOINTMENT_STATUS_CARD.SCHEDULED}`} aria-hidden /> Agendado
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-green-500" aria-hidden /> Confirmado
+              <span className={`h-3 w-4 rounded-sm border ${APPOINTMENT_STATUS_CARD.CONFIRMED}`} aria-hidden /> Confirmado
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-amber-400" aria-hidden /> Concluído
+              <span className={`h-3 w-4 rounded-sm border ${APPOINTMENT_STATUS_CARD.DONE}`} aria-hidden /> Concluído
             </span>
           </div>
 
