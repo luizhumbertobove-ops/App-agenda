@@ -23,3 +23,12 @@ export const MESSAGE_TYPE: Record<string, StatusInfo> = {
 };
 
 export const FALLBACK_STATUS: StatusInfo = { label: "", className: "bg-gray-100 text-gray-600" };
+
+/** Contorno e fundo pastel do cartão na grade semanal, por status (cancelado não aparece na grade). */
+export const APPOINTMENT_STATUS_CARD: Record<string, string> = {
+  SCHEDULED: "border-status-scheduled bg-status-scheduled-soft",
+  CONFIRMED: "border-status-confirmed bg-status-confirmed-soft",
+  DONE: "border-status-done bg-status-done-soft",
+};
+
+export const FALLBACK_STATUS_CARD = "border-gray-200 bg-white";
