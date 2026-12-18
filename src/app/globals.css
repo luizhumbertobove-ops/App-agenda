@@ -93,6 +93,15 @@
   --color-blue-600: #6e5d4b;
   --color-blue-700: #5a4a3b;
 
+  /* Status do atendimento no cartão da grade semanal: contorno + fundo pastel.
+     Azul do Agendado é exceção aprovada à paleta (ver design-system/CHANGELOG.md). */
+  --color-status-scheduled: #3b82f6;
+  --color-status-scheduled-soft: #dbeafe;
+  --color-status-confirmed: #5a7d62;
+  --color-status-confirmed-soft: #d4e6d6;
+  --color-status-done: #b98a35;
+  --color-status-done-soft: #f8eacb;
+
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
