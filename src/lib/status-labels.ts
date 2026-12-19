@@ -24,11 +24,23 @@ export const MESSAGE_TYPE: Record<string, StatusInfo> = {
 
 export const FALLBACK_STATUS: StatusInfo = { label: "", className: "bg-gray-100 text-gray-600" };
 
-/** Contorno e fundo pastel do cartão na grade semanal, por status (cancelado não aparece na grade). */
-export const APPOINTMENT_STATUS_CARD: Record<string, string> = {
-  SCHEDULED: "border-status-scheduled bg-status-scheduled-soft",
-  CONFIRMED: "border-status-confirmed bg-status-confirmed-soft",
-  DONE: "border-status-done bg-status-done-soft",
-};
+/** Contorno e fundo pastel do cartão na grade semanal (legenda na mesma ordem). */
+export const APPOINTMENT_CARD = {
+  scheduled: { label: "Agendado", className: "border-status-scheduled bg-status-scheduled-soft" },
+  confirmed: { label: "Confirmado", className: "border-status-confirmed bg-status-confirmed-soft" },
+  attended: { label: "Atendido", className: "border-status-attended bg-status-attended-soft" },
+  paid: { label: "Pago", className: "border-status-paid bg-status-paid-soft" },
+} as const;
 
 export const FALLBACK_STATUS_CARD = "border-gray-200 bg-white";
+
+/**
+ * Cor do cartão: antes do atendimento segue o status (mesmo com pacote ou Pix pago adiantado);
+ * depois, azul enquanto houver cobrança em aberto e verde quando não há nada a receber.
+ */
+export function appointmentCardClass(status: string, hasOpenPayment: boolean): string {
+  if (status === "SCHEDULED") return APPOINTMENT_CARD.scheduled.className;
+  if (status === "CONFIRMED") return APPOINTMENT_CARD.confirmed.className;
+  if (status === "DONE") return (hasOpenPayment ? APPOINTMENT_CARD.attended : APPOINTMENT_CARD.paid).className;
+  return FALLBACK_STATUS_CARD;
+}
