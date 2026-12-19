@@ -15,7 +15,7 @@ import { WeekAppointmentCard } from "@/components/week-appointment-card";
 import { BlockedSlotChip } from "@/components/blocked-slot-chip";
 import { BlockSlotModal } from "@/components/block-slot-modal";
 import { StatusBadge } from "@/components/status-badge";
-import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_CARD, FALLBACK_STATUS_CARD } from "@/lib/status-labels";
+import { APPOINTMENT_STATUS, APPOINTMENT_CARD, appointmentCardClass } from "@/lib/status-labels";
 import { pageShell } from "@/components/page-shell";
 import { mergePlans } from "@/lib/plan-access";
 import { OPEN_PAYMENT_STATUSES } from "@/lib/domain/constants";
@@ -556,13 +556,14 @@ export default async function AgendaPage({
                       notes={appt.notes}
                       planRemaining={planRemaining(appt)}
                       isPartner={appt.isPartner}
+                      hasOpenPayment={appt.payments.length > 0}
                     />
                   ))}
                   {cont.map((appt) => (
                     <div
                       key={appt.id}
                       className={`flex min-h-11 min-w-0 flex-1 items-center truncate rounded-lg border px-1 text-[10px] text-gray-600 md:px-2 md:text-xs ${
-                        APPOINTMENT_STATUS_CARD[appt.status] ?? FALLBACK_STATUS_CARD
+                        appointmentCardClass(appt.status, appt.payments.length > 0)
                       }`}
                     >
                       {appt.client?.name ?? appt.title.split(" - ")[0].trim()}
@@ -628,15 +629,11 @@ export default async function AgendaPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500" aria-label="Legenda">
-            <span className="flex items-center gap-1.5">
-              <span className={`h-3 w-4 rounded-sm border ${APPOINTMENT_STATUS_CARD.SCHEDULED}`} aria-hidden /> Agendado
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className={`h-3 w-4 rounded-sm border ${APPOINTMENT_STATUS_CARD.CONFIRMED}`} aria-hidden /> Confirmado
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className={`h-3 w-4 rounded-sm border ${APPOINTMENT_STATUS_CARD.DONE}`} aria-hidden /> Concluído
-            </span>
+            {Object.values(APPOINTMENT_CARD).map((c) => (
+              <span key={c.label} className="flex items-center gap-1.5">
+                <span className={`h-3 w-4 rounded-sm border ${c.className}`} aria-hidden /> {c.label}
+              </span>
+            ))}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">

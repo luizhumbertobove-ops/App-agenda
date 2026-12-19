@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { Modal } from "@/components/modal";
 import { StatusBadge } from "@/components/status-badge";
 import { AppointmentActions } from "@/components/appointment-actions";
-import { APPOINTMENT_STATUS, APPOINTMENT_STATUS_CARD, FALLBACK_STATUS_CARD } from "@/lib/status-labels";
+import { APPOINTMENT_STATUS, appointmentCardClass } from "@/lib/status-labels";
 import { formatTimeBR, formatLongDateBR } from "@/lib/date";
 
 type Status = "SCHEDULED" | "CONFIRMED" | "DONE" | "CANCELLED";
@@ -28,6 +28,7 @@ export function WeekAppointmentCard({
   notes,
   planRemaining = 0,
   isPartner = false,
+  hasOpenPayment = false,
 }: {
   appointmentId: string;
   status: Status;
@@ -41,6 +42,8 @@ export function WeekAppointmentCard({
   notes: string | null;
   planRemaining?: number;
   isPartner?: boolean;
+  /** Cobrança pendente, enviada ou vencida: atendido fica azul até receber. */
+  hasOpenPayment?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const onTheHour = formatTimeBR(new Date(startTime)).endsWith(":00");
@@ -51,7 +54,7 @@ export function WeekAppointmentCard({
         type="button"
         onClick={() => setOpen(true)}
         className={`flex min-h-11 w-full min-w-0 flex-col justify-center rounded-md border px-[3px] py-1 text-left hover:brightness-[0.97] md:rounded-lg md:px-2 ${
-          APPOINTMENT_STATUS_CARD[status] ?? FALLBACK_STATUS_CARD
+          appointmentCardClass(status, hasOpenPayment)
         }`}
       >
         {/* O status é o contorno e o fundo do cartão (cor igual no celular e no PC).
